@@ -105,6 +105,26 @@ function CardLinks({ links }) {
   );
 }
 
+// A running Remote Control session can be driven from the Claude app or
+// claude.ai/code on any device signed into the same account — the supported
+// way to take a session over from another machine. Shown only while it is
+// connected (a Remote Control id is present).
+function RemoteControlLink({ id }) {
+  if (!id) return null;
+  return (
+    <div className="card__links">
+      <button
+        type="button"
+        className="card__link"
+        title="Open this session in the Claude app or at claude.ai/code"
+        onClick={() => window.hekaton.link.open(`https://claude.ai/code/${id}`)}
+      >
+        Open on claude.ai
+      </button>
+    </div>
+  );
+}
+
 export default function SessionCard({ session, now, fx, appearance, profiles, showNames, drag }) {
   const { id, profile, telemetry } = session;
   const { bridge } = window.hekaton;
@@ -173,6 +193,7 @@ export default function SessionCard({ session, now, fx, appearance, profiles, sh
         {telemetry.lastPrompt ?? <em>No prompt yet</em>}
       </p>
       <CardLinks links={session.activity?.links} />
+      <RemoteControlLink id={telemetry.remoteControlId} />
       <div className="card__actions">
         <button type="button" onClick={() => bridge.focus(id)}>
           Focus
@@ -237,6 +258,7 @@ export function RemoteSessionCard({ host, session, now, fx, appearance, showName
         {session.lastPrompt ?? <em>No prompt yet</em>}
       </p>
       <CardLinks links={session.links} />
+      <RemoteControlLink id={session.remoteControlId} />
       {pending?.error ? (
         <p className="card__note card__note--error">{pending.error}</p>
       ) : (
@@ -415,18 +437,7 @@ export function ExternalSessionCard({ session, now, fx, appearance }) {
         {session.lastPrompt ?? session.cwd}
       </p>
       <CardLinks links={session.links} />
-      {session.remoteControlId && (
-        <div className="card__links">
-          <button
-            type="button"
-            className="card__link"
-            title="Open this session in the Claude app"
-            onClick={() => window.hekaton.link.open(`https://claude.ai/code/${session.remoteControlId}`)}
-          >
-            Open on claude.ai
-          </button>
-        </div>
-      )}
+      <RemoteControlLink id={session.remoteControlId} />
       <p className="card__note" title={session.cwd ?? ""}>
         {session.entrypoint === "sdk-cli" ? "Started from Remote Control" : "Running outside Hekaton"}
       </p>
