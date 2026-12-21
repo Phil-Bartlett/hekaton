@@ -219,12 +219,16 @@ function Dashboard({ state, onEditProfile, onNewProfile }) {
             .map((e) => remoteDormantCard(host, e)),
         ])
     : [];
-  const cards = orderCards([...live, ...dormant, ...remote], state.order, layout.sort);
+  const ordered = orderCards([...live, ...dormant, ...remote], state.order, layout.sort);
+  // Cards pinned as tools sit in their own section at the top, out of the
+  // manual-drag order, so a conversation reused for weeks is always to hand.
+  const tools = ordered.filter((card) => card.tool);
+  const cards = ordered.filter((card) => !card.tool);
   const external =
     (filter === "all" || filter === EXTERNAL_FILTER) && (hostFilter === "all" || hostFilter === "local")
       ? state.external
       : [];
-  const empty = cards.length === 0 && external.length === 0;
+  const empty = tools.length === 0 && cards.length === 0 && external.length === 0;
   // A request sent to another machine about this card, until it answers.
   const pendingFor = (id) => state.pending.find((entry) => entry.cardId === id) ?? null;
 
@@ -273,6 +277,49 @@ function Dashboard({ state, onEditProfile, onNewProfile }) {
   }
   const dragClass = (id) => `${dragging === id ? " is-dragging" : ""}${dropTarget === id ? " is-drop-target" : ""}`;
 
+  function cardBody(card, drag) {
+    if (card.kind === "live")
+      return (
+        <SessionCard
+          key={card.id}
+          session={card.session}
+          now={now}
+          fx={state.fx}
+          appearance={state.settings.statusAppearance}
+          profiles={state.profiles}
+          showNames={showNames}
+          drag={drag}
+        />
+      );
+    if (card.kind === "remote")
+      return (
+        <RemoteSessionCard
+          key={card.id}
+          host={card.host}
+          session={card.session}
+          now={now}
+          fx={state.fx}
+          appearance={state.settings.statusAppearance}
+          showNames={showNames}
+          drag={drag}
+          pending={pendingFor(card.id)}
+        />
+      );
+    return (
+      <DormantCard
+        key={card.id}
+        entry={card.entry}
+        now={now}
+        fx={state.fx}
+        appearance={state.settings.statusAppearance}
+        profiles={state.profiles}
+        showNames={showNames}
+        drag={drag}
+        pending={pendingFor(card.id)}
+      />
+    );
+  }
+
   return (
     <>
       <ProfilesRail
@@ -311,6 +358,15 @@ function Dashboard({ state, onEditProfile, onNewProfile }) {
           setDropTarget(null);
         }}
       >
+        {tools.length > 0 && (
+          <h2 key="group-tools" className="cards__group cards__group--tools">
+            Tools
+          </h2>
+        )}
+        {tools.map((card) => cardBody(card, {}))}
+        {tools.length > 0 && cards.length > 0 && (
+          <div key="tools-divider" className="cards__divider" aria-hidden="true" />
+        )}
         {cards.map((card, index) => {
           const drag = { ...dragProps(card.id), className: dragClass(card.id) };
           // In project order, a full-width header opens each new repository.
@@ -320,43 +376,7 @@ function Dashboard({ state, onEditProfile, onNewProfile }) {
                 {projectOf(card)}
               </h2>
             ) : null;
-          const body =
-            card.kind === "live" ? (
-              <SessionCard
-                key={card.id}
-                session={card.session}
-                now={now}
-                fx={state.fx}
-                appearance={state.settings.statusAppearance}
-                profiles={state.profiles}
-                showNames={showNames}
-                drag={drag}
-              />
-            ) : card.kind === "remote" ? (
-              <RemoteSessionCard
-                key={card.id}
-                host={card.host}
-                session={card.session}
-                now={now}
-                fx={state.fx}
-                appearance={state.settings.statusAppearance}
-                showNames={showNames}
-                drag={drag}
-                pending={pendingFor(card.id)}
-              />
-            ) : (
-              <DormantCard
-                key={card.id}
-                entry={card.entry}
-                now={now}
-                fx={state.fx}
-                appearance={state.settings.statusAppearance}
-                profiles={state.profiles}
-                showNames={showNames}
-                drag={drag}
-                pending={pendingFor(card.id)}
-              />
-            );
+          const body = cardBody(card, drag);
           return header ? [header, body] : body;
         })}
         {external.map((session) => (

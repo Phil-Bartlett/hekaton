@@ -118,6 +118,11 @@ export default function SessionCard({ session, now, fx, appearance, profiles, sh
           sessionName={telemetry.sessionName || session.activity?.title}
           showNames={showNames}
         />
+        {session.tool && (
+          <span className="card__badge card__badge--tool" title="Pinned as a tool">
+            Tool
+          </span>
+        )}
         {telemetry.remoteControlId && (
           <span className="card__badge" title="Connected to Remote Control: the Claude app can drive this session">
             Remote
@@ -135,14 +140,26 @@ export default function SessionCard({ session, now, fx, appearance, profiles, sh
         <MenuButton open={menuOpen} onToggle={() => setMenuOpen((open) => !open)} />
       </header>
       {menuOpen && (
-        <MovePicker
-          profiles={profiles}
-          currentProfileId={profile.id}
-          onMove={(profileId) => {
-            setMenuOpen(false);
-            bridge.moveInstance(id, profileId);
-          }}
-        />
+        <div className="card__menu-list">
+          <button
+            type="button"
+            className="card__menu-item"
+            onClick={() => {
+              setMenuOpen(false);
+              bridge.setTool(id, !session.tool);
+            }}
+          >
+            {session.tool ? "Unpin tool" : "Pin as tool"}
+          </button>
+          <MovePicker
+            profiles={profiles}
+            currentProfileId={profile.id}
+            onMove={(profileId) => {
+              setMenuOpen(false);
+              bridge.moveInstance(id, profileId);
+            }}
+          />
+        </div>
       )}
       <StateBar
         state={telemetry.state}
@@ -262,19 +279,36 @@ export function DormantCard({ entry, now, fx, appearance, profiles, showNames, d
     >
       <header className="card__head">
         <CardName profileName={entry.profileName} sessionName={entry.title} showNames={showNames} />
+        {entry.tool && (
+          <span className="card__badge card__badge--tool" title="Pinned as a tool — guarded from Dismiss">
+            Tool
+          </span>
+        )}
         {entry.remote && <HostBadge name={entry.foreignHost} online={entry.hostOnline} />}
         <Money usd={entry.totalCostUsd} fx={fx} className="card__cost" />
         {!entry.remote && <MenuButton open={menuOpen} onToggle={() => setMenuOpen((open) => !open)} />}
       </header>
       {menuOpen && (
-        <MovePicker
-          profiles={profiles}
-          currentProfileId={entry.profileId}
-          onMove={(profileId) => {
-            setMenuOpen(false);
-            bridge.moveInstance(entry.id, profileId);
-          }}
-        />
+        <div className="card__menu-list">
+          <button
+            type="button"
+            className="card__menu-item"
+            onClick={() => {
+              setMenuOpen(false);
+              bridge.setTool(entry.id, !entry.tool);
+            }}
+          >
+            {entry.tool ? "Unpin tool" : "Pin as tool"}
+          </button>
+          <MovePicker
+            profiles={profiles}
+            currentProfileId={entry.profileId}
+            onMove={(profileId) => {
+              setMenuOpen(false);
+              bridge.moveInstance(entry.id, profileId);
+            }}
+          />
+        </div>
       )}
       <StateBar
         state={orphan ? "orphan" : "saved"}
@@ -333,7 +367,13 @@ export function DormantCard({ entry, now, fx, appearance, profiles, showNames, d
           </button>
         )}
         {!entry.remote && (
-          <button type="button" className="button--danger" onClick={() => bridge.dismissInstance(entry.id)}>
+          <button
+            type="button"
+            className="button--danger"
+            disabled={entry.tool}
+            title={entry.tool ? "Unpin this tool before dismissing" : "Remove this saved card for good"}
+            onClick={() => bridge.dismissInstance(entry.id)}
+          >
             Dismiss
           </button>
         )}

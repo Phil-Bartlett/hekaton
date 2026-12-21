@@ -29,6 +29,18 @@
   margin-top: 0;
 }
 
+.cards__group--tools {
+  color: var(--accent);
+  border-bottom-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+
+.cards__divider {
+  grid-column: 1 / -1;
+  height: 0;
+  margin: 2px 0;
+  border-top: 1px dashed var(--border);
+}
+
 .cards__notice {
   flex: none;
   margin: 0 16px 12px 0;
@@ -84,6 +96,10 @@
   background: color-mix(in srgb, var(--ui-accent) 24%, var(--bg-elevated));
   color: var(--fg);
   margin-right: 8px;
+}
+
+.card__badge--tool {
+  background: color-mix(in srgb, var(--accent) 34%, var(--bg-elevated));
 }
 
 .card__cost {
@@ -218,6 +234,15 @@
   background: var(--control-hover);
 }
 
+.card__actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.card__actions button:disabled:hover {
+  background: var(--control);
+}
+
 .card__terminate {
   margin-top: auto;
   background: transparent;
@@ -325,6 +350,27 @@
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   padding: 3px 6px;
+}
+
+.card__menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.card__menu-item {
+  font: inherit;
+  text-align: left;
+  color: var(--fg);
+  background: var(--control);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+
+.card__menu-item:hover {
+  background: var(--control-hover);
 }
 
 .card[draggable="true"] {

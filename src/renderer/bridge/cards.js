@@ -45,6 +45,7 @@ export function liveCard(session) {
     profileName: session.profile.name,
     cwd: session.profile.cwd,
     startedAt: session.startedAt,
+    tool: Boolean(session.tool),
     session,
   };
 }
