@@ -79,6 +79,9 @@ export default function Terminal({ theme, fontFamily, fontSize, platform, osBuil
       fontSize,
       scrollback: 10000,
       theme,
+      // OSC 8 hyperlinks (which Claude Code emits) are handled by xterm itself,
+      // not the WebLinksAddon; send them to the OS browser like plain-text URLs.
+      linkHandler: { activate: (_event, uri) => window.hekaton.link.open(uri) },
       ...(platform === "win32" && { windowsPty: { backend: "conpty", buildNumber: osBuild } }),
     });
     termRef.current = term;

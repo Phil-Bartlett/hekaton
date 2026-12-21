@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, screen } from "electron";
+import { BrowserWindow, dialog, screen, shell } from "electron";
 import path from "node:path";
 import { CH } from "../shared/channels.js";
 import { createGnome, EXTENSION_UUID } from "./gnome.js";
@@ -32,6 +32,16 @@ function forwardConsole(win, label) {
     if (level === "warning" || level === "error") {
       console.error(`[renderer ${label}] ${level}: ${message} (${sourceId}:${lineNumber})`);
     }
+  });
+}
+
+// A link clicked in a window (a terminal hyperlink, a window.open) must reach
+// the OS default browser, never a frameless child BrowserWindow. Deny the
+// in-app window and hand safe URLs to the OS.
+function openLinksExternally(win) {
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);
+    return { action: "deny" };
   });
 }
 
@@ -228,6 +238,7 @@ export function createWindowManager({
     bridge.on("resize", bridgeMoved);
     trackChrome(bridge);
     forwardConsole(bridge, "bridge");
+    openLinksExternally(bridge);
     bridge.loadFile(path.join(RENDERER_DIR, "bridge", "index.html"));
     return bridge;
   }
@@ -309,6 +320,7 @@ export function createWindowManager({
       chromeFor(win).pinned = true;
     }
     forwardConsole(win, session.profile.name);
+    openLinksExternally(win);
     win.loadFile(path.join(RENDERER_DIR, "session", "index.html"));
     return win;
   }
