@@ -1,10 +1,11 @@
 import { execFile } from "node:child_process";
-import { readdirSync, readFileSync, watch } from "node:fs";
+import { existsSync, readdirSync, readFileSync, watch } from "node:fs";
 import path from "node:path";
 import { claudeHome } from "./claudeConfig.js";
 
 const DEBOUNCE_MS = 400;
 const POLL_MS = 10_000;
+const CLI_TIMEOUT_MS = 8_000;
 
 export function alive(pid) {
   try {
@@ -52,6 +53,55 @@ export function readRegistry(dir = path.join(claudeHome(), "sessions")) {
   return rows.sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0));
 }
 
+// `claude agents --json --all` is the documented way to read session state
+// from outside Claude Code. It carries fewer fields than the per-pid files
+// (no Remote Control id, entrypoint or status timestamp), so it is only a
+// fallback for when that folder is gone — a future Claude Code could move it.
+export function agentsToRows(parsed) {
+  if (!Array.isArray(parsed)) return [];
+  const rows = [];
+  for (const entry of parsed) {
+    if (!entry?.sessionId || !entry?.pid) continue;
+    rows.push({
+      pid: entry.pid,
+      sessionId: entry.sessionId,
+      name: entry.name ?? null,
+      cwd: entry.cwd ?? null,
+      status: entry.status ?? null,
+      statusSince: entry.startedAt ?? null,
+      startedAt: entry.startedAt ?? null,
+      version: null,
+      entrypoint: null,
+      remoteControlId: null,
+      procStart: null,
+    });
+  }
+  return rows.sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0));
+}
+
+function readAgentsCli(bin, cb) {
+  execFile(
+    bin,
+    ["agents", "--json", "--all"],
+    { timeout: CLI_TIMEOUT_MS, windowsHide: true, maxBuffer: 4 * 1024 * 1024 },
+    (error, stdout) => {
+      if (error) return cb([]);
+      try {
+        cb(agentsToRows(JSON.parse(stdout)));
+      } catch {
+        cb([]);
+      }
+    },
+  );
+}
+
+// Prefer the per-pid registry files (richer, no subprocess). Only when their
+// folder is missing entirely fall back to the documented CLI.
+function readSessions(dir, resolveBin, cb) {
+  if (existsSync(dir)) return cb(readRegistry(dir));
+  readAgentsCli(resolveBin(), cb);
+}
+
 const startKey = (row) => `${row.pid}/${row.procStart}`;
 
 // A registry file outlives a Claude that was killed, and the system may hand
@@ -82,7 +132,7 @@ function processStarts(pids, done) {
   );
 }
 
-export function watchRegistry(onChange) {
+export function watchRegistry(onChange, resolveBin = () => "claude") {
   const dir = path.join(claudeHome(), "sessions");
   let timer = null;
   const verdicts = new Map();
@@ -91,9 +141,10 @@ export function watchRegistry(onChange) {
   const fire = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      const rows = readRegistry(dir);
-      verify(rows);
-      onChange(rows.filter((row) => sameProcess(row, verdicts)));
+      readSessions(dir, resolveBin, (rows) => {
+        verify(rows);
+        onChange(rows.filter((row) => sameProcess(row, verdicts)));
+      });
     }, DEBOUNCE_MS);
   };
 

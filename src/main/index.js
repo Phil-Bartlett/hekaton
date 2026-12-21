@@ -26,7 +26,7 @@ import { TILE_LAYOUTS } from "./tiling.js";
 import { startTelemetryServer } from "./telemetry.js";
 import { createTray } from "./tray.js";
 import { createUsage } from "./usage.js";
-import { iconPath, relaunchCommand, setLaunchAtLogin } from "./platform.js";
+import { claudeBinary, iconPath, relaunchCommand, setLaunchAtLogin } from "./platform.js";
 import { createUpdater } from "./updater.js";
 import { createWindowManager } from "./windows.js";
 
@@ -979,11 +979,14 @@ app.whenReady().then(async () => {
   applyMemoryMirror();
   applyHub();
   externalTails = createExternalTails(broadcast);
-  watchRegistry((rows) => {
-    registry = rows;
-    externalTails.sync(externalRows());
-    broadcast();
-  });
+  watchRegistry(
+    (rows) => {
+      registry = rows;
+      externalTails.sync(externalRows());
+      broadcast();
+    },
+    () => claudeBinary(store.settings().claudeBinary),
+  );
   applyTray(store.settings().keepInTray);
   // `--hidden` (the launch-at-login argument) starts in the tray only.
   if (!(process.argv.includes("--hidden") && tray)) showBridge();

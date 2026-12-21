@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readRegistry, sameProcess } from "../src/main/registry.js";
+import { agentsToRows, readRegistry, sameProcess } from "../src/main/registry.js";
 
 let dir;
 
@@ -68,6 +68,35 @@ describe("readRegistry", () => {
 
   it("returns nothing for a missing folder", () => {
     expect(readRegistry(path.join(dir, "missing"))).toEqual([]);
+  });
+});
+
+describe("agentsToRows", () => {
+  it("maps `claude agents --json` entries, sorts by start, and drops junk", () => {
+    const rows = agentsToRows([
+      { pid: 20, cwd: "C:/b", kind: "interactive", startedAt: 200, sessionId: "b", name: "second", status: "idle" },
+      { pid: 10, cwd: "C:/a", kind: "interactive", startedAt: 100, sessionId: "a", name: "first", status: "busy" },
+      { kind: "interactive", startedAt: 50 },
+    ]);
+    expect(rows.map((row) => row.sessionId)).toEqual(["a", "b"]);
+    expect(rows[0]).toEqual({
+      pid: 10,
+      sessionId: "a",
+      name: "first",
+      cwd: "C:/a",
+      status: "busy",
+      statusSince: 100,
+      startedAt: 100,
+      version: null,
+      entrypoint: null,
+      remoteControlId: null,
+      procStart: null,
+    });
+  });
+
+  it("returns an empty list for non-array input", () => {
+    expect(agentsToRows(null)).toEqual([]);
+    expect(agentsToRows({})).toEqual([]);
   });
 });
 
