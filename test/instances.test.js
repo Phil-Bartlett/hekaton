@@ -83,6 +83,32 @@ describe("createInstances", () => {
     expect(JSON.parse(readFileSync(file, "utf8")).instances).toEqual([]);
   });
 
+  it("pins a card as a tool, guards it from dismiss, and keeps the flag across a reload", () => {
+    const store = createInstances({ file });
+    store.record(summarise(session));
+    store.markDormant("inst-1");
+    store.setTool("inst-1", true);
+    expect(store.get("inst-1").tool).toBe(true);
+    expect(store.dismiss("inst-1")).toBe(false);
+
+    store.saveNow();
+    expect(createInstances({ file }).get("inst-1").tool).toBe(true);
+
+    store.setTool("inst-1", false);
+    expect(store.dismiss("inst-1")).toBe(true);
+  });
+
+  it("preserves the tool flag through a resume and a later dormant cycle", () => {
+    const store = createInstances({ file });
+    store.record(summarise(session));
+    store.markDormant("inst-1");
+    store.setTool("inst-1", true);
+    store.record(summarise(session));
+    expect(store.get("inst-1")).toMatchObject({ live: true, tool: true });
+    store.markDormant("inst-1");
+    expect(store.get("inst-1").tool).toBe(true);
+  });
+
   it("keeps saved prompts, title and cost while a resumed session has none yet", () => {
     const store = createInstances({ file });
     store.record(summarise(session));

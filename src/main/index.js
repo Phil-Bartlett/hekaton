@@ -288,6 +288,7 @@ function snapshot() {
       ...session,
       bounds: windows.sessionBounds(session.id),
       closingWhenFinished: closeWhenIdle.has(session.id),
+      tool: instances.get(session.id)?.tool ?? false,
     })),
     quitWhenFinished: quitWhenIdle,
     dormant: annotateOrphans(instances.dormant()),
@@ -814,6 +815,12 @@ ipcMain.handle(CH.instanceMove, (event, id, profileId) => {
   const moved = moveInstance(id, profileId);
   if (moved) broadcast();
   return moved;
+});
+ipcMain.handle(CH.instanceSetTool, (event, id, on) => {
+  if (!fromBridge(event)) return false;
+  instances.setTool(id, Boolean(on));
+  broadcast();
+  return true;
 });
 ipcMain.handle(CH.conversationsList, (event) =>
   fromBridge(event) ? listConversations({ exclude: ownSessionIds() }) : [],

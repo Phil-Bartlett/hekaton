@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld("hekaton", {
     dismissInstance: (id) => ipcRenderer.invoke(CH.instanceDismiss, id),
     moveInstance: (id, profileId) => ipcRenderer.invoke(CH.instanceMove, id, profileId),
     reorder: (ids) => ipcRenderer.invoke(CH.instanceOrder, ids),
+    setTool: (id, on) => ipcRenderer.invoke(CH.instanceSetTool, id, on),
     endOrphan: (id) => ipcRenderer.invoke(CH.instanceEndOrphan, id),
     sendToHost: (hostId, type, cardId) => ipcRenderer.invoke(CH.fleetCommand, hostId, type, cardId),
     pairHub: (url, code) => ipcRenderer.invoke(CH.hubPair, url, code),

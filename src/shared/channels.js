@@ -41,6 +41,7 @@ export const CH = Object.freeze({
   instanceDismiss: "instance:dismiss",
   instanceMove: "instance:move",
   instanceOrder: "instance:order",
+  instanceSetTool: "instance:set-tool",
   instanceEndOrphan: "instance:end-orphan",
   fleetCommand: "fleet:command",
   hubPair: "hub:pair",

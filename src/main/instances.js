@@ -125,8 +125,18 @@ export function createInstances({ file }) {
     save();
   }
 
+  // Pinning a card as a "tool" keeps it to hand and guards it from Dismiss, so
+  // a conversation reused for weeks is not lost by a stray click. Unpin to dismiss.
+  function setTool(id, on) {
+    const entry = entries.get(id);
+    if (!entry) return;
+    entries.set(id, { ...entry, tool: Boolean(on) });
+    save();
+  }
+
   function dismiss(id) {
-    if (entries.get(id)?.live) return false;
+    const entry = entries.get(id);
+    if (!entry || entry.live || entry.tool) return false;
     const removed = entries.delete(id);
     if (removed) {
       order = order.filter((other) => other !== id);
@@ -175,6 +185,7 @@ export function createInstances({ file }) {
     record,
     addDormant,
     markDormant,
+    setTool,
     dismiss,
     move,
     setOrder,
