@@ -2,6 +2,16 @@ import { describe, expect, it } from "vitest";
 import { costOf, rateFor } from "../src/main/pricing.js";
 
 describe("rateFor", () => {
+  it("prices Fable 5.2 at 8/40 with a 2.5% cache hit, ahead of the 5.1 and 5 rows", () => {
+    expect(rateFor("claude-fable-5-2")).toEqual({
+      input: 8,
+      output: 40,
+      cacheHit: 0.2,
+      cacheWrite5m: 10,
+      cacheWrite1h: 16,
+    });
+  });
+
   it("prices Fable 5.1 cache hits at 2.5% of input", () => {
     expect(rateFor("claude-fable-5-1")).toEqual({
       input: 10,

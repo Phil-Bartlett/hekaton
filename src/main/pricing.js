@@ -1,8 +1,9 @@
 // List prices in USD per million tokens, from platform.claude.com/docs
-// pricing on 2026-10-15: [pattern, input, output, cache-hit multiple of input].
+// pricing on 2026-12-21: [pattern, input, output, cache-hit multiple of input].
 // Cache writes are 1.25x input for the 5-minute TTL and 2x for the 1-hour
 // TTL. Figures are API-equivalent estimates, not a subscription invoice.
 const RATES = [
+  [/^claude-(fable|mythos)-5-2/, 8, 40, 0.025],
   [/^claude-(fable|mythos)-5-1/, 10, 50, 0.025],
   [/^claude-(fable|mythos)-5/, 10, 50, 0.1],
   [/^claude-opus-5-5/, 4, 20, 0.05],
