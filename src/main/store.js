@@ -26,7 +26,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   layouts: [],
   notifyApproval: true,
   notifyFinished: true,
-  keepInTray: true,
+  // Off by default: closing the Bridge then quits Hekaton and reopens the open
+  // sessions on the next launch, rather than leaving it running in the tray.
+  keepInTray: false,
   launchAtLogin: false,
   restoreSessions: true,
   autoUpdate: true,
