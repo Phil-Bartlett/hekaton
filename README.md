@@ -49,28 +49,44 @@ Sessions started outside Hekaton appear too, read from Claude Code's own session
 ## Several machines
 
 Point every machine's data folder (Settings, Paths) at one folder a sync tool carries between them, and
-each Bridge shows the whole fleet:
+each Bridge shows the whole fleet. This is for **seeing and handing off** sessions between your own
+machines — not for typing into another machine's terminal. Know what it does and does not do before you
+rely on it.
 
-- Each machine writes only under `hosts/<its id>/` in that folder: its saved cards (`state.json`) and a
-  presence file (`host.json`) with a heartbeat and its live sessions. Nothing is ever written to the
-  same file from two machines, so the sync tool has nothing to merge. The id is minted on first run and
-  kept in the local user-data folder, so a renamed machine keeps its cards.
-- The other machines' live sessions appear as cards with the machine's name on them, read-only apart
-  from Terminate; their saved cards offer "Resume on <machine>". A machine whose heartbeat is more than
-  a minute old shows as offline. A filter picks one machine or all.
-- A request to another machine is a new file in its `inbox/`; that machine carries it out, answers
-  under its own `results/` and deletes the request. A request older than five minutes (the machine was
-  away) is dropped, not acted on late. The card shows the wait and any refusal.
-- With "Share Claude's memory notes" on, a machine copies `~/.claude/CLAUDE.md` and each project's
-  memory notes into its host folder every few minutes, and every machine lists all of them under
-  Memory in the reference browser. One way only: nothing is written back into `~/.claude`, and turning
-  the setting off removes the copies. It is off until you turn it on.
+**What one machine can do with another's sessions**
 
-OneDrive and SharePoint are fine for the saved cards and the memory notes; for live presence they can
-lag by a minute or more, so a Syncthing or SMB folder gives a truer picture. For machines that are not on
-one network, or for live presence without waiting on a sync tool, run the hub in `server/` and pair each
-machine with it under Settings, Paths: presence and requests then go over a socket, with the folder as
-the fallback. See `server/README.md`.
+- See the other machine's live sessions as cards marked with its name. A live session running elsewhere
+  is **read-only here**: the only action on it is **Terminate**. You cannot type into or drive a session
+  that is running on another machine from this one.
+- **Resume on \<machine\>** one of its saved (dormant) cards: the owning machine brings that conversation
+  back, and it runs there. A conversation runs on one machine at a time.
+- A machine whose heartbeat is more than a minute old shows as **offline**; a filter picks one machine or
+  all.
+
+**How it syncs** (no file is ever written by two machines, so the sync tool has nothing to merge)
+
+- Each machine writes only under `hosts/<its id>/`: its saved cards (`state.json`) and a presence file
+  (`host.json`) with a heartbeat and its live sessions. The id is minted on first run and kept in the
+  local user-data folder, so a renamed machine keeps its cards.
+- A Resume or Terminate aimed at another machine is a file dropped in its `inbox/`; that machine carries
+  it out, answers under its own `results/` and deletes the request. A request more than five minutes old
+  — the machine was away — is dropped rather than acted on late. The card shows the wait and any refusal.
+- With "Share Claude's memory notes" on (off until you turn it on), a machine copies `~/.claude/CLAUDE.md`
+  and each project's memory notes into its host folder every few minutes, and every Bridge lists them all
+  under Memory in the reference browser. One way only: nothing is written back into `~/.claude`, and
+  turning it off removes the copies.
+
+**Choosing the shared folder.** OneDrive and SharePoint are fine for the saved cards and the memory notes,
+but for **live presence and cross-machine requests they lag by a minute or more** — so the other machine
+often looks offline and a Resume or Terminate can be dropped before it arrives. For a truer live picture
+use a **Syncthing or SMB** folder; for machines that are not on one network, or to avoid waiting on a sync
+tool at all, run the hub in `server/` and pair each machine under Settings, Paths — presence and requests
+then go over a socket, with the folder as the fallback. See [`server/README.md`](server/README.md).
+
+**Driving a running session remotely.** The fleet lets you _see, resume and terminate_ across machines; it
+does not stream a live terminal between them. To actually _control_ a running session from elsewhere, turn
+on **Remote Control** on the profile (it launches `claude --remote-control`) and drive it from the Claude
+app — that goes through Anthropic's own infrastructure, independent of the shared folder.
 
 ## Omarchy, Hyprland, Sway, KDE Plasma and GNOME
 
