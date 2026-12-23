@@ -27,9 +27,9 @@ Sessions started outside Hekaton appear too, read from Claude Code's own session
 - Remote Control: a profile flag launches with `--remote-control`, so the Claude app on a phone can
   drive the session; the card shows a Remote badge while it is connected.
 - Shared data folder: profiles, settings, cards and history can live in a OneDrive or Syncthing folder
-  and follow you between machines. Every machine on the folder sees the others' live sessions and
-  saved cards, can end a session or resume a card on the machine that holds it, and can read the
-  others' Claude memory notes; see "Several machines" below.
+  that several machines share, each keeping its own. Every machine on the folder sees the others' live
+  sessions and saved cards, can end a session or resume a card on the machine that holds it, and can
+  read the others' Claude memory notes; see "Several machines" below.
 - Terminal: Shift+Enter for a newline, Ctrl+F find, links open in the browser, extra `--add-dir`
   folders per profile.
 - Artifacts and links: published claude.ai artifacts and pull requests a session produces show as
@@ -65,9 +65,14 @@ rely on it.
 
 **How it syncs** (no file is ever written by two machines, so the sync tool has nothing to merge)
 
-- Each machine writes only under `hosts/<its id>/`: its saved cards (`state.json`) and a presence file
-  (`host.json`) with a heartbeat and its live sessions. The id is minted on first run and kept in the
-  local user-data folder, so a renamed machine keeps its cards.
+- Each machine writes only under `hosts/<its id>/`: its profiles, settings and history, its saved cards
+  (`state.json`) and a presence file (`host.json`) with a heartbeat and its live sessions. The id is
+  minted on first run and kept in the local user-data folder, so a renamed machine keeps its cards.
+- Profiles and settings are per machine: a working directory, a monitor or a hotkey on one means
+  nothing on another. A machine that joins a folder brings its own along and leaves the others' alone.
+- Older versions kept profiles, settings and history as single files at the top of the folder, which
+  every machine overwrote. Each machine copies them into its own folder the first time it runs a
+  version with per-machine files, and leaves the originals for machines not yet updated.
 - A Resume or Terminate aimed at another machine is a file dropped in its `inbox/`; that machine carries
   it out, answers under its own `results/` and deletes the request. A request more than five minutes old
   — the machine was away — is dropped rather than acted on late. The card shows the wait and any refusal.

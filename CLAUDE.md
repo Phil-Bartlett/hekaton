@@ -53,7 +53,11 @@ Fleet (2026-10-21, branch `fleet`): several machines on one shared data folder. 
 owns it: `device.json` (random id, local userData, never synced), per-machine `hosts/<id>/state.json`
 and `host.json` (presence, 5 s heartbeat, stale after 60 s), the inbox / results mailbox for
 Terminate and "Resume on <machine>", and `mergeHosts` of the folder's view with the hub's. Rule: a
-machine only creates files in another's `inbox/`, never edits a file it did not create.
+machine only creates files in another's `inbox/`, never edits a file it did not create. Profiles,
+settings and history are per machine too (`hosts/<id>/profiles.json`, `settings.json`,
+`history.jsonl`): `migrateLegacyFiles` in `src/main/dataDir.js` copies the old top-level files in once
+(`profiles.json` in the host folder marks that as done), and `seedDataDir` carries only this machine's
+host files when the data folder moves.
 `src/main/memoryMirror.js` copies `~/.claude` memory notes into the host folder (setting `shareMemory`,
 off by default). `server/hub.js` is the optional WebSocket relay (`ws`, pairing code, per-device token
 hashed at rest); `src/main/hubClient.js` dials it with Node's global WebSocket; the pairing lives in

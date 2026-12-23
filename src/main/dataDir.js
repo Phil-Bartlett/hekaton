@@ -1,20 +1,23 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
-import { HOSTS_DIR, STATE_FILE } from "./fleet.js";
+import { HOSTS_DIR } from "./fleet.js";
+import { writeJsonAtomic } from "./jsonFile.js";
 
 // Where profiles, settings, cards and history live. By default the user-data
 // folder; a pointer file there can send them to a folder a sync tool
-// (OneDrive, Syncthing) carries between machines. Per-session launch files
-// stay local: they hold loopback URLs that mean nothing to another process.
+// (OneDrive, Syncthing) carries between machines. Inside it they sit in this
+// machine's own folder, hosts/<deviceId>/, so no two machines ever write the
+// same file. Per-session launch files stay local: they hold loopback URLs
+// that mean nothing to another process.
 
-export const DATA_FILES = Object.freeze(["profiles.json", "settings.json", "state.json", "history.jsonl"]);
+const PROFILES_FILE = "profiles.json";
+export const DATA_FILES = Object.freeze([PROFILES_FILE, "settings.json", "state.json", "history.jsonl"]);
 const POINTER = "data-folder.json";
 
-// The files that follow the data folder: the shared ones, plus this
-// machine's own cards under its host folder.
+// This machine's files, the ones that follow the data folder.
 export function dataFiles(deviceId) {
-  return deviceId ? [...DATA_FILES, path.join(HOSTS_DIR, deviceId, STATE_FILE)] : [...DATA_FILES];
+  return DATA_FILES.map((name) => path.join(HOSTS_DIR, deviceId, name));
 }
 
 export function readPointer(file) {
@@ -32,21 +35,38 @@ export function resolveDataDir({ pointer, defaultDir, exists }) {
   return pointer && exists(pointer) ? pointer : defaultDir;
 }
 
-// Copy this machine's data into a folder that has none yet. A folder that
-// already holds data wins: that is the point of pointing at one.
-export function seedDataDir(
-  from,
-  to,
-  { deviceId = null, exists = existsSync, copy = copyFileSync, mkdir = mkdirSync } = {},
-) {
+// Profiles, settings and history used to be single files at the top of the
+// data folder, rewritten whole by every machine sharing it, each undoing the
+// others' changes. The first run after the change copies them into this
+// machine's folder; the originals stay for machines still on the old version.
+// (Cards have their own migration in fleet.js, which picks this machine's out
+// of the shared file.) profiles.json goes last and is written even when there
+// was none to copy: it marks the copy as done, so a machine that joins a
+// shared folder later arrives with its own and does not take up the files
+// another machine left at the top.
+export function migrateLegacyFiles({ dir, deviceId }) {
+  const own = path.join(dir, HOSTS_DIR, deviceId);
+  const marker = path.join(own, PROFILES_FILE);
+  if (existsSync(marker)) return false;
+  mkdirSync(own, { recursive: true });
+  for (const name of ["settings.json", "history.jsonl", PROFILES_FILE]) {
+    const legacy = path.join(dir, name);
+    if (existsSync(legacy)) copyFileSync(legacy, path.join(own, name));
+  }
+  if (!existsSync(marker)) writeJsonAtomic(marker, []);
+  return true;
+}
+
+// Carry this machine's files into a folder that lacks them. Only its own
+// host folder is touched, so there is nothing of another machine's to
+// overwrite; a file the folder already holds for this machine wins.
+export function seedDataDir(from, to, { deviceId, exists = existsSync, copy = copyFileSync, mkdir = mkdirSync }) {
   if (path.resolve(from) === path.resolve(to)) return false;
-  const files = dataFiles(deviceId);
-  if (files.some((name) => exists(path.join(to, name)))) return false;
   let copied = false;
-  for (const name of files) {
+  for (const name of dataFiles(deviceId)) {
     const source = path.join(from, name);
-    if (!exists(source)) continue;
     const target = path.join(to, name);
+    if (!exists(source) || exists(target)) continue;
     mkdir(path.dirname(target), { recursive: true });
     copy(source, target);
     copied = true;
@@ -54,7 +74,7 @@ export function seedDataDir(
   return copied;
 }
 
-export function createDataDir({ deviceId = null } = {}) {
+export function createDataDir({ deviceId }) {
   const defaultDir = app.getPath("userData");
   const pointerFile = path.join(defaultDir, POINTER);
   const dir = resolveDataDir({ pointer: readPointer(pointerFile), defaultDir, exists: existsSync });

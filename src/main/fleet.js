@@ -5,12 +5,12 @@ import path from "node:path";
 import { writeJsonAtomic } from "./jsonFile.js";
 
 // Several Hekatons can share one data folder, one per machine. Each writes
-// only under hosts/<deviceId>/: its own cards (state.json), a presence file
-// (host.json) carrying its live sessions and a heartbeat, and the results
-// of commands it has carried out. The one thing a machine puts in another's
-// folder is a new file in its inbox/, asking it to do something; the owner
-// deletes it once done. No two machines ever write the same file, so a sync
-// tool has nothing to merge.
+// only under hosts/<deviceId>/: its own profiles, settings and history, its
+// cards (state.json), a presence file (host.json) carrying its live sessions
+// and a heartbeat, and the results of commands it has carried out. The one
+// thing a machine puts in another's folder is a new file in its inbox/,
+// asking it to do something; the owner deletes it once done. No two machines
+// ever write the same file, so a sync tool has nothing to merge.
 //
 // A hub (server/hub.js), when one is paired, carries the same presence and
 // commands over a socket for the machines connected to it, which is faster
