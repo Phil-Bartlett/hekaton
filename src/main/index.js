@@ -13,7 +13,7 @@ import { createExternalTails } from "./external.js";
 import { readRegistry, watchRegistry } from "./registry.js";
 import { scanReference } from "./scanner.js";
 import { listConversations } from "./conversations.js";
-import { createDataDir } from "./dataDir.js";
+import { createDataDir, migrateLegacyFiles } from "./dataDir.js";
 import { endOutsideSession } from "./endOutside.js";
 import { DEVICE_FILE, createFleet, hostDir, migrateLegacyState, readDevice, writeDevice } from "./fleet.js";
 import { createHubClient, pairWithHub } from "./hubClient.js";
@@ -955,8 +955,6 @@ app.whenReady().then(async () => {
   // folder is shared: it is what tells this machine's files from the others'.
   device = readDevice(path.join(app.getPath("userData"), DEVICE_FILE));
   dataDir = createDataDir({ deviceId: device.id });
-  store = createStore({ dir: dataDir.dir });
-  history = createHistory({ dir: dataDir.dir });
   fleet = createFleet({
     dataDir: dataDir.dir,
     device,
@@ -966,6 +964,9 @@ app.whenReady().then(async () => {
     onCommand: handleFleetCommand,
     onChange: broadcast,
   });
+  migrateLegacyFiles({ dir: dataDir.dir, deviceId: device.id });
+  store = createStore({ dir: fleet.dir });
+  history = createHistory({ dir: fleet.dir });
   migrateLegacyState({
     legacyFile: path.join(dataDir.dir, "state.json"),
     hostFile: fleet.stateFile,
